@@ -1,0 +1,36 @@
+# mimamori_prototype 引き継ぎ要点
+
+新しい作業セッションで最初に読む共通事項。障害経緯・コミット・検証結果は個別文書へ置き、実装・公開状況は対象ブランチとAWSの現在値で確認する。秘密値、実データ、会話全文はここに保存しない。
+
+## 目的と主な機能
+
+工場の設備点検・気づきを、現場の入力負担を抑えて蓄積するプロトタイプ。日常点検の省力化、兆候を確認するきっかけづくり、将来のAI支援と人による保全作業へのノウハウ継承が目的。完全自動点検を直ちに実現する製品ではない。背景は[プロジェクトの前提](../../mimamori_prototype/docs/project_background_and_premises.md)を参照。
+
+- `modules/registration`: Next.jsの投稿・録音・点検・管理画面とAPI。
+- `modules/ai-service`: ExpressのAI処理。`AI_PROVIDER=bedrock`ならローカル起動でもモデルはAWS上で動く。
+- `modules/auth-amplify`: Cognito確認用UI。`modules/shared`と`modules/platform`は共通処理。
+- 投稿本文・写真添付情報・録音IDは投稿レコード。音声、Transcribeの原文、Bedrockによる一次整形は別の成果物。エリアの日次AI要約と投稿ごとのAIアラーム判定も別機能。
+
+## 環境と保存先
+
+- 東京リージョンのstackは`MimamoriBackend-<stage>`。ドメインは`dev=record`、実証環境`dev2=record2`、個人検証環境`dev-suzuki=record-suzuki`（いずれも`mimamori.transbots.jp`配下）。stackが別でもDNSは共有する。dev2の変更・実証データの複製には明示的な承認が必要。
+- WSLのnpm workspaces、またはDocker Composeで開発する。AWS認証はCLI profileを使用し、アクセスキーを`.env`へ書かない。registrationとai-serviceは別プロセスで、それぞれの環境設定を使う。
+- ページの実行場所、データ保存先、AI処理先は別設定。registrationの`AI_SERVICE_FUNCTION_NAME`はHTTP接続先より優先され、空なら認証付き`AI_SERVICE_BASE_URL`を使う。ComposeはLambda名を空へ上書きする。AWSデータを共有する場合は投稿・マスタ・要約のDynamoDBと録音のS3を同じstageへ揃える。
+- Lambdaと同じ要約ジョブのローカル入口はai-serviceの`POST /events`。通常のHTTP手動要約とは入力収集経路が異なる。設定名もregistrationの`DYNAMODB_AREA_MONITOR_TABLE`とai-serviceの`AREA_MONITOR_TABLE`で異なる。ローカル実行でもAWSへの書き込み・課金が発生し得る。
+- `make env`は空欄補充ではなく、保存先・Cognito接続先等をまとめてAWSへ切り替える。公開や定時要約を止めても、録音完了・原文作成のS3通知による自動処理は止まらない。
+
+## 改修と検証の原則
+
+1. Gitブランチ・HEAD・未コミット／未追跡ファイル、stage、AWS profileを確認する。ブランチはソース、stageは反映先であり、自動連動しない。公開版はAmplifyのコミットと照合する。
+2. 変更に近いテストから検証する。AIの生成文だけでなく実際の入力を確認し、AWS調査では本文・個人情報を出さない。実環境の書き込み・AI再実行・ファイル削除は許可範囲を確認する。
+3. deploy前に対象ブランチのstage定義を確認する。既定stageは`dev`。未定義stageは**対象stack名を変えずにdevテンプレートを流用**し、共有DNSへ影響し得る。同じstage・機能フラグ・ドメイン指定で`make diff`を確認してからdeployする。
+4. `make deploy`は作業ツリーからLambdaを更新し、`make codecommit-push`はコミット済みHEADを対象CodeCommitの追跡ブランチへ送る別操作。送信先・履歴書換オプションを確認し、ソースを揃え、Amplifyビルドと公開画面も確認する。
+
+## 調査先・詳細
+
+- デプロイ履歴はCloudFormationとAmplify、実行ログは処理元のターミナルまたはCloudWatch Logs。Route 53の操作履歴はCloudTrailの`us-east-1`で確認する。
+- 接続設定・要約経路・ログの見方は[セットアップガイド](../../mimamori_prototype/docs/setup_guide.md)、現行フローは[シーケンス図](../../mimamori_prototype/docs/current_sequence_diagrams.md)を参照。
+
+## 現在の調査入口
+
+一次整形欠損・不正時の原文フォールバック、実装／検証の到達点、関連DNS事故と復旧、残作業は[013_failure-of-AIsummaraization.md](013_failure-of-AIsummaraization.md)を参照。

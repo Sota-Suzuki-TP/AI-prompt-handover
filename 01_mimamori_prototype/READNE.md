@@ -42,5 +42,5 @@
 
 ## 現在の調査入口
 
-- 録音: [012_RecordListPage-PlayFailure-TextReFormat.md](012_RecordListPage-PlayFailure-TextReFormat.md)。WebM保存改善に続き、第2段は`dev-suzuki`の限定S3 CORSをユーザーがデプロイし、録音一覧のWebM／新規投稿MP3で再生・シーク・±10秒・音量表示を確認済み。fetch→Blobを維持。録音画面・センサー比較・MP3同一性確認、区間切替・失敗復帰、3端末などの未確認項目は012を参照。ペイン改造は復旧後に相談。
+- 録音012: 現在地・次の検証は[計画書](012_RecordListPage-PlayFailure-TextReFormat.md)、発生した問題・解決方針・実装と公開先の確認結果は[イシューレポート](012_issue-report-1.md)を参照。第1〜3段の基本操作は`dev-suzuki`でユーザー確認済み、未確認事項は計画書に集約。ローカル／AWSの接続先とdeployの区別は[セットアップガイド](../../mimamori_prototype/docs/setup_guide.md#ローカル実行時の接続先を選ぶ)へ。
 - 一次整形欠損・不正時の原文フォールバック、関連DNS事故と復旧: [013_failure-of-AIsummaraization.md](013_failure-of-AIsummaraization.md)。

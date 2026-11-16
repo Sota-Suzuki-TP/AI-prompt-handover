@@ -44,3 +44,4 @@
 
 - 録音012: 現在地・次の検証は[計画書](012_RecordListPage-PlayFailure-TextReFormat.md)、発生した問題・解決方針・実装と公開先の確認結果は[イシューレポート](012_issue-report-1.md)を参照。第1〜3段の基本操作は`dev-suzuki`でユーザー確認済み、未確認事項は計画書に集約。ローカル／AWSの接続先とdeployの区別は[セットアップガイド](../../mimamori_prototype/docs/setup_guide.md#ローカル実行時の接続先を選ぶ)へ。
 - 一次整形欠損・不正時の原文フォールバック、関連DNS事故と復旧: [013_failure-of-AIsummaraization.md](013_failure-of-AIsummaraization.md)。
+- 無音・発話なし録音の状態を要約に渡す修正: [021_Transcription-Failure-for-Silent-data.md](021_Transcription-Failure-for-Silent-data.md)。既存状態を要約入力・プロンプトに反映し、main統合・ユーザー検証完了により11月16日にクローズ。アラーム・深掘り等の処理変更は対象外。

@@ -13,7 +13,7 @@
 
 ## 環境と保存先
 
-- 東京リージョンのstackは`MimamoriBackend-<stage>`。ドメインは`dev=record`、実証環境`dev2=record2`、個人検証環境`dev-suzuki=record-suzuki`（いずれも`mimamori.transbots.jp`配下）。stackが別でもDNSは共有する。dev2の変更・実証データの複製には明示的な承認が必要。
+- 東京リージョンのstackは`MimamoriBackend-<stage>`。ドメインは`dev=record`、`dev2=record2`、`dev-suzuki=record-suzuki`（いずれも`mimamori.transbots.jp`配下）。stackが別でもDNSは共有する。現在はdev2が最も本番用途で使われている一方、devは共同利用の位置づけながら実態は個別環境に近い。運用上の扱いの優先度はdev・dev-suzuki > dev2。dev2に影響するAWSへの書き込み・デプロイは実行前に明示承認を得る。
 - WSLのnpm workspaces、またはDocker Composeで開発する。AWS認証はCLI profileを使用し、アクセスキーを`.env`へ書かない。registrationとai-serviceは別プロセスで、それぞれの環境設定を使う。
 - ページの実行場所、データ保存先、AI処理先は別設定。registrationの`AI_SERVICE_FUNCTION_NAME`はHTTP接続先より優先され、空なら認証付き`AI_SERVICE_BASE_URL`を使う。ComposeはLambda名を空へ上書きする。AWSデータを共有する場合は投稿・マスタ・要約のDynamoDBと録音のS3を同じstageへ揃える。
 - Lambdaと同じ要約ジョブのローカル入口はai-serviceの`POST /events`。通常のHTTP手動要約とは入力収集経路が異なる。設定名もregistrationの`DYNAMODB_AREA_MONITOR_TABLE`とai-serviceの`AREA_MONITOR_TABLE`で異なる。ローカル実行でもAWSへの書き込み・課金が発生し得る。
@@ -23,7 +23,7 @@
 
 1. Gitブランチ・HEAD・未コミット／未追跡ファイル、stage、AWS profileを確認する。ブランチはソース、stageは反映先であり、自動連動しない。公開版はAmplifyのコミットと照合する。
 2. 変更に近いテストから検証する。AIの生成文だけでなく実際の入力を確認し、AWS調査では本文・個人情報を出さない。実環境の書き込み・AI再実行・ファイル削除は許可範囲を確認する。
-3. deploy前に対象ブランチのstage定義を確認する。既定stageは`dev`。未定義stageは**対象stack名を変えずにdevテンプレートを流用**し、共有DNSへ影響し得る。同じstage・機能フラグ・ドメイン指定で`make diff`を確認してからdeployする。
+3. deploy前に対象ブランチのstage定義を確認する。deploy・CodeCommit操作は`STAGE`の明示が必須で、未定義stageはエラーになる（016で対応。`diff`等の既定stageは`dev`）。同じstage・機能フラグ・ドメイン指定で`make diff`を確認してからdeployする。
 4. `make deploy`は作業ツリーからLambdaを更新し、`make codecommit-push`はコミット済みHEADを対象CodeCommitの追跡ブランチへ送る別操作。送信先・履歴書換オプションを確認し、ソースを揃え、Amplifyビルドと公開画面も確認する。
 
 ## 作業量・コンテキスト・テストの方針
@@ -44,4 +44,6 @@
 
 - 録音012: 現在地・次の検証は[計画書](012_RecordListPage-PlayFailure-TextReFormat.md)、発生した問題・解決方針・実装と公開先の確認結果は[イシューレポート](012_issue-report-1.md)を参照。第1〜3段の基本操作は`dev-suzuki`でユーザー確認済み、未確認事項は計画書に集約。ローカル／AWSの接続先とdeployの区別は[セットアップガイド](../../mimamori_prototype/docs/setup_guide.md#ローカル実行時の接続先を選ぶ)へ。
 - 一次整形欠損・不正時の原文フォールバック、関連DNS事故と復旧: [013_failure-of-AIsummaraization.md](013_failure-of-AIsummaraization.md)。
+- makeによるデプロイ・公開コマンドの安全化（未定義stageのdevフォールバック、`STAGE`省略、devの自動ビルド不発）: [016_Deployment-Command.md](016_Deployment-Command.md)。STAGE必須・未定義stageエラー、同名ブランチpush・`PUBLISH=true`切替・deploy時の公開ブランチ維持・`make status`を実装済み（未コミット、AWS上の切替は未検証）。
+- 録音投稿の業務内容の説明: [017_Recording-Details.md](017_Recording-Details.md)はユーザー判断でクローズ。報告は[017_issue-report-1.md](017_issue-report-1.md)。見出し＋開閉式の業務発言抜粋（案C）はdev-suzukiで表示確認済み。長い録音の生成失敗修正と管理者向け個別再作成はコミット済みだが、デプロイ・実環境での確認は未確認。一次整形全文が一般ユーザー向けAPIに含まれる問題とTranscribeカスタム語彙は別途扱う。
 - 無音・発話なし録音の状態を要約に渡す修正: [021_Transcription-Failure-for-Silent-data.md](021_Transcription-Failure-for-Silent-data.md)。既存状態を要約入力・プロンプトに反映し、main統合・ユーザー検証完了により11月16日にクローズ。アラーム・深掘り等の処理変更は対象外。
